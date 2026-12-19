@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#07110e" />
+  <title>ROAM — The Field Atlas</title>
+  <meta name="description" content="Spin a 3D globe, choose any country in the world, and shape a travel itinerary in seconds. Available in English and Bangla." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%2307100d'/%3E%3Ccircle cx='18' cy='18' r='11' fill='none' stroke='%23f1ede2' stroke-width='1'/%3E%3Cellipse cx='18' cy='18' rx='5' ry='11' fill='none' stroke='%239bd9c3' stroke-width='.8'/%3E%3Cpath d='M7 18h22' stroke='%239bd9c3' stroke-width='.8'/%3E%3Ccircle cx='24' cy='12' r='2' fill='%23ff7549'/%3E%3C/svg%3E" />
+  <script>
+    (() => {
+      try {
+        const saved = window.localStorage.getItem("roam.lang");
+        const browser = (navigator.language || "").toLowerCase();
+        if (saved === "bn" || (!saved && browser.indexOf("bn") === 0)) {
+          document.documentElement.lang = "bn";
+        }
+      } catch (error) {
+        /* localStorage may be unavailable on file:// */
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&amp;family=Instrument+Serif:ital@0;1&amp;family=Manrope:wght@400;500;600;700&amp;family=Noto+Sans+Bengali:wght@400;500;600;700&amp;family=Noto+Serif+Bengali:wght@400;500;600&amp;display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#" id="brandHome" aria-label="ROAM — return to the atlas" data-i18n-aria-label="brand.aria">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 36 36" fill="none">
+          <circle cx="18" cy="18" r="14.5" stroke="currentColor" stroke-width="1" />
+          <ellipse cx="18" cy="18" rx="6.6" ry="14.5" stroke="currentColor" stroke-width="0.75" opacity=".65" />
+          <path d="M3.5 18h29" stroke="currentColor" stroke-width="0.75" opacity=".65" />
+          <path d="M7.3 9.7c6.6 3.3 15.1 3.3 21.4 0M7.3 26.3c6.6-3.3 15.1-3.3 21.4 0" stroke="currentColor" stroke-width="0.6" opacity=".4" />
+          <circle cx="25.4" cy="11.8" r="2.1" fill="#ff7549" />
+        </svg>
+      </span>
+      <span class="brand-word">ROAM<small data-i18n="brand.sub">THE FIELD ATLAS</small></span>
+    </a>
+
+    <nav class="topnav" aria-label="Main navigation" data-i18n-aria-label="nav.aria">
+      <button class="nav-item is-active" id="exploreNav" type="button" aria-current="page"><span data-i18n="nav.explore">Explore</span></button>
+      <button class="nav-item" id="itineraryNav" type="button">
+        <span data-i18n="nav.itinerary">Itinerary</span> <span class="count" id="navTripCount">0</span>
+      </button>
+      <button class="nav-item" id="guideNav" type="button"><span data-i18n="nav.guide">How it works</span></button>
+    </nav>
+
+    <div class="top-actions">
+      <div class="lang-switch" id="langSwitch" role="group" data-i18n-aria-label="lang.aria">
+        <button type="button" data-lang="en" aria-pressed="true" class="is-active" title="English">EN</button>
+        <span class="lang-divider" aria-hidden="true">/</span>
+        <button type="button" data-lang="bn" aria-pressed="false" title="বাংলা">বাংলা</button>
+      </div>
+      <button class="quiet-button appearance-button" id="appearanceButton" type="button" aria-haspopup="dialog" aria-controls="appearanceModal" aria-expanded="false">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M10 2.7a7.3 7.3 0 1 0 0 14.6c1.4 0 2.2-.8 2.2-1.8 0-.8-.5-1.2-.5-1.9 0-.8.7-1.4 1.6-1.4h.9c1.2 0 2.1-1 2.1-2.4C16.3 5.6 13.4 2.7 10 2.7Z" stroke="currentColor" stroke-width="1.1" />
+          <circle cx="6.4" cy="9" r=".9" fill="currentColor" />
+          <circle cx="8.6" cy="6" r=".9" fill="currentColor" />
+          <circle cx="12.2" cy="6.1" r=".9" fill="currentColor" />
+          <circle cx="14.2" cy="8.6" r=".9" fill="currentColor" />
+        </svg>
+        <span data-i18n="nav.appearance">Appearance</span>
+      </button>
+      <span class="edition"><i></i> <span data-i18n="header.edition">VOL. 01 / 2026</span></span>
+      <button class="quiet-button" id="surpriseTop" type="button">
+        <span data-i18n="header.surprise">Surprise me</span>
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 13 13 3M5 3h8v8" stroke="currentColor" stroke-width="1.2" /></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <aside class="rail">
+      <div class="rail-scroll" id="railScroll">
+        <section class="view discover-view" id="discoverView" aria-label="Discover destinations" data-i18n-aria-label="explore.aria">
+          <div class="intro-copy">
+            <p class="eyebrow"><span>01</span> <span data-i18n="hero.eyebrow">The world, within reach</span></p>
+            <h1><span data-i18n="hero.title1">Find your</span><br /><em data-i18n="hero.title2">next latitude.</em></h1>
+            <p class="lede" data-i18n="hero.lede">A living atlas of 197 countries. Spin the globe, follow a hunch, and turn one small dot into a trip worth taking.</p>
+          </div>
+
+          <form class="search-shell" id="searchForm" role="search" autocomplete="off">
+            <label class="field-label" for="countrySearch" data-i18n="search.label">Find a country</label>
+            <div class="search-box" id="searchBox">
+              <svg class="search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="8.7" cy="8.7" r="5.8" stroke="currentColor" stroke-width="1.25" />
+                <path d="m13.2 13.2 4 4" stroke="currentColor" stroke-width="1.25" />
+              </svg>
+              <input id="countrySearch" type="search" placeholder="Country, capital or code…" data-i18n-placeholder="search.placeholder" aria-controls="searchResults" aria-expanded="false" data-i18n-aria-label="search.label" />
+              <kbd class="search-kbd" aria-hidden="true">⌘ K</kbd>
+              <button class="search-clear" id="searchClear" type="button" aria-label="Clear search" data-i18n-aria-label="search.clearAria" hidden>×</button>
+            </div>
+            <div class="search-results" id="searchResults" role="listbox" aria-label="Country search results" data-i18n-aria-label="search.resultsAria" hidden></div>
+          </form>
+          <p class="search-hint" data-i18n="search.hint">Try “Japan”, “Dhaka” or “BD”.</p>
+
+          <button class="guide-prompt" id="guidePrompt" type="button">
+            <span class="guide-prompt-icon" aria-hidden="true">?</span>
+            <span class="guide-prompt-copy">
+              <strong data-i18n="guide.promptTitle">New here?</strong>
+              <span data-i18n="guide.promptBody">See how it works in three simple steps.</span>
+            </span>
+            <span class="guide-prompt-arrow" aria-hidden="true">↗</span>
+          </button>
+
+          <div class="filter-heading"><span data-i18n="filters.label">Filter the globe</span><span id="regionLabel">Worldwide</span></div>
+          <div class="region-filter" id="regionFilter" role="group" data-i18n-aria-label="filters.label"></div>
+
+          <div class="rail-break">
+            <span data-i18n="rail.curated">Curated departures</span>
+            <span>03 / 197</span>
+          </div>
+
+          <div class="featured-list" id="featuredList"></div>
+
+          <div class="rail-stats">
+            <div><strong id="countryTotal">197</strong><span data-i18n="stats.countries">countries</span></div>
+            <div><strong>06</strong><span data-i18n="stats.regions">regions</span></div>
+            <div><strong>01</strong><span data-i18n="stats.carryon">carry-on</span></div>
+          </div>
+        </section>
+
+        <section class="view country-view" id="countryView" aria-live="polite" hidden></section>
+      </div>
+    </aside>
+
+    <section class="stage" id="globeStage" aria-label="Interactive 3D world globe" data-i18n-aria-label="stage.aria">
+      <div class="stage-grid" aria-hidden="true"></div>
+      <div class="globe-halo" aria-hidden="true"></div>
+      <div class="orbits" aria-hidden="true">
+        <span class="orbit orbit-a"></span>
+        <span class="orbit orbit-b"></span>
+        <span class="orbit orbit-c"></span>
+        <i class="orbit-node"></i>
+      </div>
+
+      <div class="stage-top">
+        <div class="stage-status"><i class="live-dot"></i> <span data-i18n="stage.live">LIVE ATLAS</span> <span class="stage-slash">/</span> <span id="stageRegion">WORLDWIDE</span></div>
+        <button class="stage-toggle" id="toggleSpin" type="button" aria-pressed="true" title="Toggle globe rotation" data-i18n-title="stage.toggleSpin">
+          <span class="toggle-pulse" aria-hidden="true"></span>
+          <span id="spinLabel" data-i18n="stage.auto">AUTO SPIN</span>
+        </button>
+      </div>
+
+      <div class="globe-wrap">
+        <canvas id="globeCanvas" aria-label="Drag to rotate the globe. Select a country to view its travel guide." data-i18n-aria-label="stage.globeAria"></canvas>
+        <canvas id="overlayCanvas" aria-hidden="true"></canvas>
+      </div>
+
+      <div class="globe-loader" id="globeLoader">
+        <div class="loader-orbit" aria-hidden="true"><span></span></div>
+        <p data-i18n="stage.loadingTitle">Charting the atlas</p>
+        <small data-i18n="stage.loadingSub">Drawing 197 countries</small>
+      </div>
+
+      <div class="stage-nudge" id="stageNudge">
+        <span class="stage-nudge-dot" aria-hidden="true"></span>
+        <span data-i18n="stage.nudge">Tap any country to start</span>
+      </div>
+
+      <div class="globe-tooltip" id="globeTooltip" hidden>
+        <span class="tooltip-code" id="tooltipCode">JP</span>
+        <span class="tooltip-copy"><strong id="tooltipName">Japan</strong><small id="tooltipRegion">Asia</small></span>
+      </div>
+
+      <div class="stage-bottom stage-bottom-left">
+        <span class="coord-readout" id="coordReadout">20.0° N &nbsp;·&nbsp; 10.0° E</span>
+        <span class="stage-hint"><span data-i18n="stage.hintSpin">DRAG TO SPIN</span> <b>/</b> <span data-i18n="stage.hintZoom">SCROLL TO ZOOM</span> <b>/</b> <span data-i18n="stage.hintTap">CLICK A COUNTRY</span></span>
+      </div>
+
+      <div class="stage-bottom stage-bottom-right">
+        <button class="round-button" id="zoomOut" type="button" aria-label="Zoom out" data-i18n-aria-label="stage.zoomOut">−</button>
+        <button class="round-button" id="zoomIn" type="button" aria-label="Zoom in" data-i18n-aria-label="stage.zoomIn">+</button>
+        <button class="round-button reset-button" id="resetView" type="button" aria-label="Reset globe view" data-i18n-aria-label="stage.reset">
+          <svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="3.4" stroke="currentColor" /><path d="M9 1.5v3M9 13.5v3M1.5 9h3M13.5 9h3" stroke="currentColor" stroke-linecap="round" /></svg>
+        </button>
+      </div>
+
+      <button class="route-pill" id="routePill" type="button" hidden>
+        <span class="route-pill-dot" aria-hidden="true"></span>
+        <span class="route-pill-copy"><small data-i18n="route.pillLabel">YOUR ROUTE</small><strong id="routePillText">0 stops</strong></span>
+        <span class="route-pill-arrow" aria-hidden="true">→</span>
+      </button>
+
+      <div class="stage-stamp" aria-hidden="true" data-i18n="stage.stamp">BORDERS / NATURAL EARTH · WGS 84</div>
+    </section>
+  </main>
+
+  <div class="trip-drawer" id="tripDrawer" aria-hidden="true">
+    <div class="drawer-backdrop" data-close-drawer></div>
+    <section class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="tripTitle">
+      <header class="drawer-header">
+        <div>
+          <p class="eyebrow"><span>02</span> <span data-i18n="trip.eyebrow">THE PLAN</span></p>
+          <h2 id="tripTitle" data-i18n="trip.title">Your itinerary</h2>
+        </div>
+        <button class="drawer-close" id="closeDrawer" type="button" aria-label="Close itinerary" data-i18n-aria-label="trip.closeAria">
+          <span></span><span></span>
+        </button>
+      </header>
+
+      <div class="drawer-body">
+        <div class="trip-empty" id="tripEmpty">
+          <div class="empty-globe" aria-hidden="true">
+            <span></span><i></i><b></b>
+          </div>
+          <h3><span data-i18n="trip.emptyTitle1">A route starts</span><br /><span data-i18n="trip.emptyTitle2">with one pin.</span></h3>
+          <p data-i18n="trip.emptyCopy">Pick a country on the globe and add it here. We will keep the days, stops and budget in one place.</p>
+          <button class="text-link" id="emptyFindButton" type="button"><span data-i18n="trip.browse">Browse the atlas</span> <span aria-hidden="true">↗</span></button>
+        </div>
+
+        <div class="trip-content" id="tripContent" hidden>
+          <div class="trip-summary">
+            <div><span id="tripStopCount">0</span><small id="tripStopsLabel" data-i18n="common.stops">stops</small></div>
+            <div><span id="tripNightCount">0</span><small id="tripNightsLabel" data-i18n="common.nights">nights</small></div>
+            <div><span id="tripDistance">0</span><small data-i18n="common.km">km</small></div>
+            <div class="trip-budget"><span id="tripBudget">$0</span><small data-i18n="trip.spend">est. spend</small></div>
+          </div>
+
+          <div class="route-line" id="routeLine" aria-hidden="true"></div>
+
+          <ul class="trip-list" id="tripList"></ul>
+
+          <div class="trip-actions">
+            <button class="outline-button" id="sortRoute" type="button">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4h9M2 8h6M2 12h3M12 6l2 2-2 2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              <span data-i18n="trip.shorten">Shorten route</span>
+            </button>
+            <button class="primary-button" id="buildTrip" type="button"><span id="buildTripLabel" data-i18n="trip.craft">Craft itinerary</span> <span aria-hidden="true">→</span></button>
+          </div>
+
+          <div class="itinerary-output" id="itineraryOutput" hidden></div>
+
+          <div class="trip-footer">
+            <button class="text-link subtle" id="clearTrip" type="button"><span data-i18n="trip.clear">Clear itinerary</span></button>
+            <p data-i18n="trip.disclaimer">Estimates only. Always check your government’s current travel advice before booking.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="guide-modal" id="guideModal" aria-hidden="true">
+    <div class="guide-backdrop" data-close-guide></div>
+    <section class="guide-card" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+      <button class="guide-close" id="closeGuide" type="button" aria-label="Close guide" data-i18n-aria-label="guide.closeAria">
+        <span></span><span></span>
+      </button>
+      <div class="guide-lang" role="group" data-i18n-aria-label="lang.aria">
+        <button type="button" data-lang="en" aria-pressed="true" class="is-active">EN</button>
+        <span aria-hidden="true">/</span>
+        <button type="button" data-lang="bn" aria-pressed="false">বাংলা</button>
+      </div>
+      <p class="eyebrow"><span>?</span> <span data-i18n="guide.eyebrow">FIELD GUIDE / 01</span></p>
+      <h2 id="guideTitle" data-i18n="guide.title">How to use the atlas.</h2>
+      <p class="guide-subtitle" data-i18n="guide.subtitle">Three small moves and you are on your way.</p>
+
+      <ol class="guide-steps">
+        <li>
+          <span class="guide-step-num">1</span>
+          <div>
+            <h3 data-i18n="guide.step1Title">Spin the globe</h3>
+            <p data-i18n="guide.step1Body">Drag with your mouse or swipe with a finger. Scroll or pinch to zoom. Pause the rotation from the top-right of the map.</p>
+          </div>
+        </li>
+        <li>
+          <span class="guide-step-num">2</span>
+          <div>
+            <h3 data-i18n="guide.step2Title">Choose a country</h3>
+            <p data-i18n="guide.step2Body">Tap any glowing country dot or a country on the map. You can also search by country, capital or two-letter code.</p>
+          </div>
+        </li>
+        <li>
+          <span class="guide-step-num">3</span>
+          <div>
+            <h3 data-i18n="guide.step3Title">Build your route</h3>
+            <p data-i18n="guide.step3Body">Add a country to your itinerary, set the number of nights, and see a rough budget, distance and day-by-day outline.</p>
+          </div>
+        </li>
+      </ol>
+
+      <p class="guide-tip" data-i18n="guide.tip">Your itinerary saves automatically in this browser. Switch between English and Bangla at any time.</p>
+      <button class="primary-button guide-start" id="guideStart" type="button" data-i18n="guide.start">Got it — start exploring</button>
+    </section>
+  </div>
+
+  <div class="appearance-modal" id="appearanceModal" aria-hidden="true">
+    <div class="appearance-backdrop" data-close-appearance></div>
+    <section class="appearance-card" role="dialog" aria-modal="true" aria-labelledby="appearanceTitle">
+      <button class="appearance-close" id="closeAppearance" type="button" aria-label="Close appearance" data-i18n-aria-label="appearance.closeAria">
+        <span></span><span></span>
+      </button>
+      <div class="appearance-lang" role="group" data-i18n-aria-label="lang.aria">
+        <button type="button" data-lang="en" aria-pressed="true" class="is-active">EN</button>
+        <span aria-hidden="true">/</span>
+        <button type="button" data-lang="bn" aria-pressed="false">বাংলা</button>
+      </div>
+      <p class="eyebrow"><span>03</span> <span data-i18n="appearance.eyebrow">PERSONALISE / 03</span></p>
+      <h2 id="appearanceTitle" data-i18n="appearance.title">Make it yours.</h2>
+      <p class="appearance-subtitle" data-i18n="appearance.subtitle">Pick a mood, choose a text size and tune the colors. Changes apply instantly and save on this device.</p>
+
+      <div class="appearance-section">
+        <div class="appearance-section-head">
+          <span data-i18n="appearance.presetLabel">Preset themes</span>
+          <span id="appearancePresetName">Field</span>
+        </div>
+        <div class="preset-grid" role="group" data-i18n-aria-label="appearance.presetLabel">
+          <button class="preset-card is-active" type="button" data-preset="field" aria-pressed="true">
+            <span class="preset-swatch" style="--swatch-bg:#06100d;--swatch-rail:#081511;--swatch-accent:#ff7549;--swatch-ocean:#0a252b;--swatch-land:#4e6b58" aria-hidden="true"></span>
+            <span class="preset-copy"><strong data-i18n="appearance.preset.field">Field</strong><small data-i18n="appearance.preset.fieldNote">Green, generous</small></span>
+          </button>
+          <button class="preset-card" type="button" data-preset="abyss" aria-pressed="false">
+            <span class="preset-swatch" style="--swatch-bg:#040b18;--swatch-rail:#071226;--swatch-accent:#59d2ff;--swatch-ocean:#082544;--swatch-land:#2f6273" aria-hidden="true"></span>
+            <span class="preset-copy"><strong data-i18n="appearance.preset.abyss">Abyss</strong><small data-i18n="appearance.preset.abyssNote">Ocean blues</small></span>
+          </button>
+          <button class="preset-card" type="button" data-preset="ember" aria-pressed="false">
+            <span class="preset-swatch" style="--swatch-bg:#140b08;--swatch-rail:#1c0e0a;--swatch-accent:#ff8f58;--swatch-ocean:#2a1613;--swatch-land:#6a4635" aria-hidden="true"></span>
+            <span class="preset-copy"><strong data-i18n="appearance.preset.ember">Ember</strong><small data-i18n="appearance.preset.emberNote">Warm dusk</small></span>
+          </button>
+          <button class="preset-card" type="button" data-preset="paper" aria-pressed="false">
+            <span class="preset-swatch" style="--swatch-bg:#f4efe4;--swatch-rail:#ece5d6;--swatch-accent:#d4522a;--swatch-ocean:#8cb8bf;--swatch-land:#bea57d" aria-hidden="true"></span>
+            <span class="preset-copy"><strong data-i18n="appearance.preset.paper">Paper</strong><small data-i18n="appearance.preset.paperNote">Light &amp; bright</small></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="appearance-section">
+        <div class="appearance-section-head">
+          <span data-i18n="appearance.fontLabel">Text size</span>
+          <span class="font-preview" aria-hidden="true">Aa <i>আ</i></span>
+        </div>
+        <div class="font-scale" role="group" data-i18n-aria-label="appearance.fontLabel">
+          <button type="button" data-font="small" aria-pressed="false" data-i18n="appearance.fontSmall">Small</button>
+          <button type="button" data-font="default" aria-pressed="true" class="is-active" data-i18n="appearance.fontDefault">Default</button>
+          <button type="button" data-font="large" aria-pressed="false" data-i18n="appearance.fontLarge">Large</button>
+          <button type="button" data-font="xlarge" aria-pressed="false" data-i18n="appearance.fontXlarge">Extra large</button>
+        </div>
+      </div>
+
+      <div class="appearance-section">
+        <div class="appearance-section-head">
+          <span data-i18n="appearance.customLabel">Custom colors</span>
+          <span data-i18n="appearance.customHint">Tune any color</span>
+        </div>
+        <div class="color-grid">
+          <label class="color-field" for="color-background">
+            <span data-i18n="appearance.background">Background</span>
+            <span class="color-control">
+              <span class="color-dot"><input id="color-background" type="color" data-color="background" value="#06100d" /></span>
+              <code id="color-background-value">#06100d</code>
+            </span>
+          </label>
+          <label class="color-field" for="color-text">
+            <span data-i18n="appearance.text">Text</span>
+            <span class="color-control">
+              <span class="color-dot"><input id="color-text" type="color" data-color="text" value="#f1ede2" /></span>
+              <code id="color-text-value">#f1ede2</code>
+            </span>
+          </label>
+          <label class="color-field" for="color-sidebar">
+            <span data-i18n="appearance.sidebar">Sidebar</span>
+            <span class="color-control">
+              <span class="color-dot"><input id="color-sidebar" type="color" data-color="sidebar" value="#081511" /></span>
+              <code id="color-sidebar-value">#081511</code>
+            </span>
+          </label>
+          <label class="color-field" for="color-accent">
+            <span data-i18n="appearance.accent">Accent</span>
+            <span class="color-control">
+              <span class="color-dot"><input id="color-accent" type="color" data-color="accent" value="#ff7549" /></span>
+              <code id="color-accent-value">#ff7549</code>
+            </span>
+          </label>
+          <label class="color-field" for="color-ocean">
+            <span data-i18n="appearance.globe">Globe water</span>
+            <span class="color-control">
+              <span class="color-dot"><input id="color-ocean" type="color" data-color="ocean" value="#0a252b" /></span>
+              <code id="color-ocean-value">#0a252b</code>
+            </span>
+          </label>
+          <label class="color-field" for="color-land">
+            <span data-i18n="appearance.land">Country map</span>
+            <span class="color-control">
+              <span class="color-dot"><input id="color-land" type="color" data-color="land" value="#4e6b58" /></span>
+              <code id="color-land-value">#4e6b58</code>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div class="appearance-actions">
+        <button class="outline-button" id="resetColors" type="button" data-i18n="appearance.resetCustom">Reset colors</button>
+        <button class="primary-button" id="resetAppearance" type="button" data-i18n="appearance.reset">Reset everything</button>
+      </div>
+      <p class="appearance-note" data-i18n="appearance.note">Colors and text size are saved automatically in this browser.</p>
+    </section>
+  </div>
+
+  <nav class="mobile-dock" id="mobileDock" aria-label="Quick navigation" data-i18n-aria-label="dock.aria">
+    <button id="dockExplore" type="button" aria-current="page">
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7.2" stroke="currentColor" /><path d="m12.9 7.1-1.6 3.9-3.9 1.6 1.6-3.9 3.9-1.6Z" stroke="currentColor" stroke-linejoin="round" /></svg>
+      <span data-i18n="nav.explore">Explore</span>
+    </button>
+    <button id="dockItinerary" type="button">
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 4.5h12M4 10h8M4 15.5h5" stroke="currentColor" stroke-linecap="round" /><circle cx="15.5" cy="14.5" r="2.2" stroke="currentColor" /></svg>
+      <span data-i18n="nav.itinerary">Itinerary</span>
+      <span class="dock-count" id="dockTripCount">0</span>
+    </button>
+    <button id="dockAppearance" type="button" aria-haspopup="dialog" aria-controls="appearanceModal" aria-expanded="false">
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.7a7.3 7.3 0 1 0 0 14.6c1.4 0 2.2-.8 2.2-1.8 0-.8-.5-1.2-.5-1.9 0-.8.7-1.4 1.6-1.4h.9c1.2 0 2.1-1 2.1-2.4C16.3 5.6 13.4 2.7 10 2.7Z" stroke="currentColor" stroke-width="1.05" /><circle cx="6.4" cy="9" r=".8" fill="currentColor" /><circle cx="8.6" cy="6" r=".8" fill="currentColor" /><circle cx="12.2" cy="6.1" r=".8" fill="currentColor" /><circle cx="14.2" cy="8.6" r=".8" fill="currentColor" /></svg>
+      <span data-i18n="nav.appearanceShort">Look</span>
+    </button>
+    <button id="dockGuide" type="button">
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7.2" stroke="currentColor" /><path d="M8.1 7.8c.2-1 1-1.6 2-1.6 1.1 0 1.9.7 1.9 1.7 0 1.5-2 1.5-2 3" stroke="currentColor" stroke-linecap="round" /><circle cx="10" cy="14" r=".7" fill="currentColor" /></svg>
+      <span data-i18n="nav.guideShort">Guide</span>
+    </button>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span class="toast-dot"></span>
+    <span id="toastText"></span>
+  </div>
+
+  <noscript>
+    <div class="noscript">This atlas needs JavaScript to render the globe. Please enable it and reload.</div>
+  </noscript>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" defer></script>
+  <script src="./data.js" defer></script>
+  <script src="./i18n.js" defer></script>
+  <script src="./theme.js" defer></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>
